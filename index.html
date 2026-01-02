@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>لعبة الكلمات العربية - النجدة للخدمات التعليمية</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, "Segoe UI Emoji", sans-serif;
+    overflow: hidden;
+    background-color: #a0d8f1;
+  }
+  #logo {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+    background-color: rgba(0,0,0,0.5);
+    padding: 5px 10px;
+    border-radius: 5px;
+    z-index: 100;
+  }
+  #scoreBoard {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+    background-color: rgba(0,0,0,0.5);
+    padding: 5px 10px;
+    border-radius: 5px;
+    z-index: 100;
+  }
+  canvas {
+    display: block;
+    background-image: url('https://i.ibb.co/2n2sQwR/classroom.png');
+    background-size: cover;
+    background-position: center;
+  }
+</style>
+</head>
+<body>
+<div id="logo">النجدة للخدمات التعليمية</div>
+<div id="scoreBoard">النقاط: 0</div>
+
+<audio id="correctSound" src="https://www.myinstants.com/media/sounds/correct.mp3"></audio>
+<audio id="missSound" src="https://www.myinstants.com/media/sounds/wrong.mp3"></audio>
+<audio id="bgMusic" src="https://www.myinstants.com/media/sounds/background.mp3" loop autoplay></audio>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// اللاعب
+let playerX = canvas.width / 2;
+let playerY = canvas.height - 100;
+const playerSpeed = 20;
+
+// النقاط
+let score = 0;
+
+// قائمة 50 كلمة وإيموجي
+const wordsList = [
+  {text:"قط", emoji:"🐱"},
+  {text:"كتاب", emoji:"📚"},
+  {text:"فهد", emoji:"🐆"},
+  {text:"سيارة", emoji:"🚗"},
+  {text:"كنبة", emoji:"🛋️"},
+  {text:"علبة", emoji:"📦"},
+  {text:"ضوء", emoji:"💡"},
+  {text:"نهر", emoji:"🌊"},
+  {text:"سماء", emoji:"☁️"},
+  {text:"تفاحة", emoji:"🍎"},
+  {text:"مفكرة", emoji:"📒"},
+  {text:"كرسي", emoji:"🪑"},
+  {text:"لوحة", emoji:"🖼️"},
+  {text:"قلم", emoji:"✏️"},
+  {text:"حقيبة", emoji:"🎒"},
+  {text:"كمبيوتر", emoji:"💻"},
+  {text:"سبورة", emoji:"📝"},
+  {text:"ممحاة", emoji:"🩹"},
+  {text:"باب", emoji:"🚪"},
+  {text:"شجرة", emoji:"🌳"},
+  {text:"زهرة", emoji:"🌸"},
+  {text:"موز", emoji:"🍌"},
+  {text:"ماء", emoji:"💧"},
+  {text:"كرة", emoji:"⚽"},
+  {text:"ساعة", emoji:"⏰"},
+  {text:"قارب", emoji:"🛶"},
+  {text:"جبل", emoji:"⛰️"},
+  {text:"قمر", emoji:"🌙"},
+  {text:"شمس", emoji:"☀️"},
+  {text:"قطة صغيرة", emoji:"🐈"},
+  {text:"طاولة", emoji:"🪑"},
+  {text:"نجمة", emoji:"⭐"},
+  {text:"قلم رصاص", emoji:"✏️"},
+  {text:"حقيبة مدرسية", emoji:"🎒"},
+  {text:"نخلة", emoji:"🌴"},
+  {text:"زهرة حمراء", emoji:"🌹"},
+  {text:"سلة", emoji:"🗑️"},
+  {text:"صورة", emoji:"🖼️"},
+  {text:"كتاب مفتوح", emoji:"📖"},
+  {text:"كمبيوتر محمول", emoji:"💻"},
+  {text:"سبورة بيضاء", emoji:"📝"},
+  {text:"ممحاة صغيرة", emoji:"🩹"},
+  {text:"باب خشبي", emoji:"🚪"},
+  {text:"نافذة", emoji:"🪟"},
+  {text:"كرة صغيرة", emoji:"⚽"},
+  {text:"ساعة حائط", emoji:"🕰️"},
+  {text:"قارب صغير", emoji:"🛶"},
+  {text:"جبل عالي", emoji:"⛰️"},
+  {text:"قمر مكتمل", emoji:"🌕"},
+  {text:"شمس ساطعة", emoji:"☀️"},
+  {text:"نهر هادئ", emoji:"🌊"},
+  {text:"قرد", emoji:"🐒"},
+  {text:"تفاحة حمراء", emoji:"🍎"}
+];
+
+// الكلمات النشطة
+let activeWords = [];
+
+// توليد كلمة جديدة
+function spawnWord() {
+  const word = wordsList[Math.floor(Math.random() * wordsList.length)];
+  const x = Math.random() * (canvas.width - 100);
+  activeWords.push({text: word.text, emoji: word.emoji, x: x, y: 0, caught: false});
+}
+
+// تحريك اللاعب
+window.addEventListener('keydown', (e) => {
+  if(e.key === 'ArrowLeft') playerX -= playerSpeed;
+  if(e.key === 'ArrowRight') playerX += playerSpeed;
+});
+
+// رسم اللعبة
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // اللاعب 🧍
+  ctx.font = "50px Arial, Segoe UI Emoji";
+  ctx.fillText("🧍", playerX, playerY + 40);
+
+  // الكلمات
+  ctx.font = "30px Arial, Segoe UI Emoji";
+  activeWords.forEach((w, i) => {
+    ctx.fillText(w.emoji, w.x, w.y);
+    ctx.fillText(w.text, w.x, w.y - 30);
+    w.y += 2; // سرعة سقوط الكلمات
+
+    // التحقق من الالتقاط
+    if(!w.caught && w.y >= playerY && w.x > playerX - 50 && w.x < playerX + 50){
+      w.caught = true;
+      score += 10;
+      document.getElementById('scoreBoard').innerText = "النقاط: " + score;
+      document.getElementById('correctSound').play();
+    }
+
+    // إزالة الكلمات التي خرجت من الشاشة
+    if(w.y > canvas.height) {
+      if(!w.caught) document.getElementById('missSound').play();
+      activeWords.splice(i, 1);
+    }
+  });
+
+  requestAnimationFrame(draw);
+}
+
+// بدء اللعبة
+setInterval(spawnWord, 2000); // توليد كلمة كل ثانيتين
+draw();
+</script>
+</body>
+</html>
